@@ -50,9 +50,10 @@ pub fn get_token<'a>(file : &mut Peekable<Chars<'a>>) -> Token {
     if first_char.is_ascii_digit() || first_char == '.' {
         let mut number_string = String::new();
         number_string.push(first_char);
-        while let Some(c) = file.next() {
+        while let Some(&c) = file.peek() {
             if c.is_ascii_digit() || c == '.' {
                 number_string.push(c);
+                file.next();
             } else {
                 break;
             }

@@ -1,9 +1,9 @@
-use std::{collections::HashMap, iter::Peekable, str::Chars, vec::{self, IntoIter}};
+use std::{ iter::Peekable, str::Chars, vec::{ IntoIter } };
 
-use super::{Lexer, Token};
+use super::{ Lexer, Token };
 
 #[derive(PartialEq, Debug, Clone)]
-enum ExprAST {
+pub enum ExprAST {
     NumberExprAST(f64),                                 // Value
     VariableExprAST(String),                            // Name
     BinaryExprAST(char, Box<ExprAST>, Box<ExprAST>),    // Op, LHS, RHS
@@ -36,7 +36,7 @@ impl Parser {
                 Token::TokenUnknown(';') => continue,
                 Token::TokenDef => self.parsed_file.push(parse_definition(&mut lexer)?),
                 Token::TokenExtern => self.parsed_file.push(parse_extern(&mut lexer)?),
-                _ => self.parsed_file.push(parse_top_level_expr(&mut lexer)?)
+                token => self.parsed_file.push(parse_top_level_expr(token, &mut lexer)?)
             }
         }
         Ok(())
@@ -200,18 +200,12 @@ fn parse_extern(iter: &mut Peekable<IntoIter<Token>>) -> Result<ExprAST, Box<dyn
     }
 }
 
-fn parse_top_level_expr(iter: &mut Peekable<IntoIter<Token>>) -> Result<ExprAST, Box<dyn std::error::Error>> {
-    if let Some(token) = iter.next() {
-        match parse_expression(token, iter) {
-            Ok(e) => {
-                let proto = ExprAST::PrototypeAST(String::new(), vec![]);
-                Ok(ExprAST::FunctionAST(Box::new(proto), Box::new(e)))
-            },
-            Err(e) => Err(e),
-        }
-    } else {
-        Err("error EOF parse_top_level_expr".into())
-    }
+fn parse_top_level_expr(token: Token, iter: &mut Peekable<IntoIter<Token>>) -> Result<ExprAST, Box<dyn std::error::Error>> {
+    let expr = parse_expression(token, iter)?;
+    Ok(ExprAST::FunctionAST(
+        Box::new(ExprAST::PrototypeAST(String::new(), vec![])),
+        Box::new(expr),
+    ))
 }
 
 #[cfg(test)]
