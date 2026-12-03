@@ -3,6 +3,16 @@ use inkwell::{builder::Builder, context::Context, module::Module, types::BasicMe
 
 use crate::ast_builder::ast::*;
 
+/// Named constants usable as variables in expressions.
+fn const_value(name: &str) -> Option<f64> {
+    match name {
+        "\u{03c0}" | "pi" => Some(std::f64::consts::PI),
+        "e" => Some(std::f64::consts::E),
+        "\u{03c4}" | "tau" => Some(std::f64::consts::TAU),
+        _ => None,
+    }
+}
+
 pub struct Compiler<'a, 'ctx> {
     pub context: &'ctx Context,
     pub builder: &'a Builder<'ctx>,
@@ -87,9 +97,14 @@ impl <'a, 'ctx> Compiler <'a, 'ctx> {
     fn compile_expr(&mut self, expr: &ExprAST) -> Result<FloatValue<'ctx>, Box<dyn std::error::Error>> {
         match expr {
             ExprAST::NumberExprAST(num) => Ok(self.context.f64_type().const_float(*num)),
-            ExprAST::VariableExprAST(name) => match self.variables.get(name) {
-                Some(var) => Ok(self.build_load(*var, name.as_str()).into_float_value()),
-                None => Err("could not find a matching variable".into()),
+            ExprAST::VariableExprAST(name) => {
+                if let Some(value) = const_value(name) {
+                    return Ok(self.context.f64_type().const_float(value));
+                }
+                match self.variables.get(name) {
+                    Some(var) => Ok(self.build_load(*var, name.as_str()).into_float_value()),
+                    None => Err(format!("could not find a matching variable: {name}").into()),
+                }
             },
             ExprAST::BinaryExprAST(op, lhs, rhs) => if *op == '=' {
                 let var_name = match lhs.as_ref() {

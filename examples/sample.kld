@@ -1,0 +1,7 @@
+def foo(x) x+5;
+foo(4);
+def bar(a b) a*b+2;
+bar(3,4);
+extern sin(a);
+sin(π/2)*2;
+1+2*3;
